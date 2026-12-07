@@ -1,0 +1,12 @@
+cleaning:
+  min_output_length: 20
+  drop_duplicates: true
+  dedup_subset: ["instruction", "response"]   # which columns define a duplicate
+  drop_missing: true
+
+split:
+  seed: 42
+  train_ratio: 0.85
+  val_ratio: 0.10
+  test_ratio: 0.05
+  stratify_by: "category"                      # keeps all categories in train/val/test

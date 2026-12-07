@@ -25,6 +25,8 @@ ENV/
 
 # Project data (raw datasets)
 data/raw/*
+outputs/*/*
+!outputs/*/.gitkeep
 !data/raw/.gitkeep
 
 # Model outputs (checkpoints, adapters, logs)
