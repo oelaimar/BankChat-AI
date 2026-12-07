@@ -1,0 +1,52 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+.installed.cfg
+*.egg
+build/
+dist/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Environment variables / secrets
+.env
+.env.*
+
+# Project data (raw datasets)
+data/raw/*
+!data/raw/.gitkeep
+
+# Model outputs (checkpoints, adapters, logs)
+outputs/checkpoints/*
+!outputs/checkpoints/.gitkeep
+outputs/adapters/*
+!outputs/adapters/.gitkeep
+outputs/logs/*
+!outputs/logs/.gitkeep
+
+# Hugging Face / model caches
+.cache/
+*.bin
+*.safetensors
+*.pt
+*.pth
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+
+# Tooling
+.ruff_cache/
+.mypy_cache/
+.pytest_cache/
