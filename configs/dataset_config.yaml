@@ -1,12 +1,43 @@
-cleaning:
-  min_output_length: 20
-  drop_duplicates: true
-  dedup_subset: ["instruction", "response"]   # which columns define a duplicate
-  drop_missing: true
+dataset:
+  hf_dataset_name: "bitext/Bitext-retail-banking-llm-chatbot-training-dataset"
+  columns:
+    instruction: "instruction"
+    response: "response"
+    category: "category"
+    intent: "intent"
+
+paths:
+  raw_dir: "data/raw"
+  processed_dir: "data/processed"
+  eval_dir: "data/eval"
+  train_file: "data/processed/train.jsonl"
+  val_file: "data/processed/val.jsonl"
+  test_file: "data/eval/test.jsonl"
 
 split:
   seed: 42
   train_ratio: 0.85
   val_ratio: 0.10
   test_ratio: 0.05
-  stratify_by: "category"                      # keeps all categories in train/val/test
+
+cleaning:
+  min_output_length: 20
+  drop_duplicates: true
+  drop_missing: true
+
+
+max_samples: null
+
+
+system_prompt: >
+  You are BankChat AI, the virtual assistant of a retail bank's customer support
+  service. You help customers with everyday retail banking requests such as
+  activating or blocking a card, checking a balance, making a transfer, or
+  disputing a payment. Always answer politely, clearly, and concisely, in the
+  same style a human bank advisor would use. You must only handle retail
+  banking topics. If a request is unrelated to retail banking (for example
+  legal, medical, political, or general knowledge questions), politely decline
+  and explain that you can only help with retail banking matters. This is an
+  educational prototype: never claim to execute real transactions, never
+  invent account numbers, balances, or confirmation numbers, and remind the
+  user to contact their bank for anything requiring real account access.
