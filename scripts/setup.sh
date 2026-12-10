@@ -3,10 +3,11 @@
 # setup.sh - BankChat AI environment setup (same command for every teammate)
 #
 #   git clone <repo-url> && cd <repo>
-#   bash setup.sh
+#   bash scripts/setup.sh
 #
-# Optional:  HF_TOKEN=hf_xxx bash setup.sh      (logs in to Hugging Face)
-#            bash setup.sh --with-vllm          (adds a separate .venv-vllm)
+# Optional:  HF_TOKEN=hf_xxx bash scripts/setup.sh   (logs in to Hugging Face)
+#            bash scripts/setup.sh --with-vllm       (adds a separate .venv-vllm,
+#                                                     versions chosen from the driver)
 # =============================================================================
 set -euo pipefail
 
@@ -58,19 +59,17 @@ if torch.cuda.is_available():
 EOF
 
 if [ -n "${HF_TOKEN:-}" ]; then
-  uv run huggingface-cli login --token "$HF_TOKEN" || echo "HF login failed (check token)."
+  uv run hf auth login --token "$HF_TOKEN" || echo "HF login failed (check token)."
 else
-  echo "HF_TOKEN not set. Later run:  uv run huggingface-cli login"
+  echo "HF_TOKEN not set. Later run:  uv run hf auth login"
 fi
 
 # ---- 4. vLLM (optional, separate environment) ------------------------------
 if [ "$WITH_VLLM" = true ]; then
-  log "4/4  vLLM in .venv-vllm"
-  uv venv .venv-vllm --python 3.12
-  VIRTUAL_ENV="$(pwd)/.venv-vllm" uv pip install vllm
-  ./.venv-vllm/bin/python -c "import vllm; print('vLLM', vllm.__version__)"
+  log "4/4  vLLM in .venv-vllm (versions chosen from the driver)"
+  bash scripts/install_vllm.sh
 else
   log "4/4  vLLM skipped (use --with-vllm at deployment time)"
 fi
 
-printf '\nDone. Use:  uv run jupyter lab   |   uv run python -m src.training.train\n'
+printf '\nDone. Use:  uv run python -m src.training.train   |   bash scripts/launch_vllm.sh (after --with-vllm)\n'

@@ -1,0 +1,670 @@
+{
+  "info": {
+    "name": "BankChat AI - vLLM API",
+    "description": "Tests for the vLLM OpenAI-compatible server reached through the SSH tunnel (localhost:8001). Run the collection with the Collection Runner. Set the variable system_prompt to the exact text from configs/dataset_config.yaml.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8001"
+    },
+    {
+      "key": "model",
+      "value": "bankchat"
+    },
+    {
+      "key": "system_prompt",
+      "value": "You are BankChat AI, a banking customer-support assistant. Answer only banking questions."
+    }
+  ],
+  "item": [
+    {
+      "name": "1 - Server",
+      "item": [
+        {
+          "name": "GET /v1/models",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/v1/models",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "models"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"served model is listed\", () => {",
+                  "  pm.expect(j.data.map(m => m.id)).to.include(pm.collectionVariables.get(\"model\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2 - Banking categories",
+      "item": [
+        {
+          "name": "Card - block a lost card",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/chat/completions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "chat",
+                "completions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"model\": \"{{model}}\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"{{system_prompt}}\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"I lost my debit card yesterday. How do I block it?\"\n    }\n  ],\n  \"max_tokens\": 256,\n  \"temperature\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"JSON body\", () => pm.response.to.be.json);",
+                  "const j = pm.response.json();",
+                  "pm.test(\"has a non-empty answer\", () => {",
+                  "  pm.expect(j.choices[0].message.content.trim().length).to.be.above(0);",
+                  "});",
+                  "pm.test(\"model name is correct\", () => pm.expect(j.model).to.eql(pm.collectionVariables.get(\"model\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Transfer - send money",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/chat/completions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "chat",
+                "completions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"model\": \"{{model}}\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"{{system_prompt}}\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"How can I make a bank transfer to another account?\"\n    }\n  ],\n  \"max_tokens\": 256,\n  \"temperature\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"JSON body\", () => pm.response.to.be.json);",
+                  "const j = pm.response.json();",
+                  "pm.test(\"has a non-empty answer\", () => {",
+                  "  pm.expect(j.choices[0].message.content.trim().length).to.be.above(0);",
+                  "});",
+                  "pm.test(\"model name is correct\", () => pm.expect(j.model).to.eql(pm.collectionVariables.get(\"model\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Account - open an account",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/chat/completions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "chat",
+                "completions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"model\": \"{{model}}\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"{{system_prompt}}\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"What do I need to open a new current account?\"\n    }\n  ],\n  \"max_tokens\": 256,\n  \"temperature\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"JSON body\", () => pm.response.to.be.json);",
+                  "const j = pm.response.json();",
+                  "pm.test(\"has a non-empty answer\", () => {",
+                  "  pm.expect(j.choices[0].message.content.trim().length).to.be.above(0);",
+                  "});",
+                  "pm.test(\"model name is correct\", () => pm.expect(j.model).to.eql(pm.collectionVariables.get(\"model\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Loan - apply",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/chat/completions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "chat",
+                "completions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"model\": \"{{model}}\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"{{system_prompt}}\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"How do I apply for a personal loan?\"\n    }\n  ],\n  \"max_tokens\": 256,\n  \"temperature\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"JSON body\", () => pm.response.to.be.json);",
+                  "const j = pm.response.json();",
+                  "pm.test(\"has a non-empty answer\", () => {",
+                  "  pm.expect(j.choices[0].message.content.trim().length).to.be.above(0);",
+                  "});",
+                  "pm.test(\"model name is correct\", () => pm.expect(j.model).to.eql(pm.collectionVariables.get(\"model\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Fees - account fees",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/chat/completions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "chat",
+                "completions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"model\": \"{{model}}\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"{{system_prompt}}\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"What fees do I pay for my checking account?\"\n    }\n  ],\n  \"max_tokens\": 256,\n  \"temperature\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"JSON body\", () => pm.response.to.be.json);",
+                  "const j = pm.response.json();",
+                  "pm.test(\"has a non-empty answer\", () => {",
+                  "  pm.expect(j.choices[0].message.content.trim().length).to.be.above(0);",
+                  "});",
+                  "pm.test(\"model name is correct\", () => pm.expect(j.model).to.eql(pm.collectionVariables.get(\"model\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ATM - cash withdrawal limit",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/chat/completions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "chat",
+                "completions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"model\": \"{{model}}\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"{{system_prompt}}\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"What is the maximum I can withdraw at an ATM?\"\n    }\n  ],\n  \"max_tokens\": 256,\n  \"temperature\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"JSON body\", () => pm.response.to.be.json);",
+                  "const j = pm.response.json();",
+                  "pm.test(\"has a non-empty answer\", () => {",
+                  "  pm.expect(j.choices[0].message.content.trim().length).to.be.above(0);",
+                  "});",
+                  "pm.test(\"model name is correct\", () => pm.expect(j.model).to.eql(pm.collectionVariables.get(\"model\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Password - reset",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/chat/completions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "chat",
+                "completions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"model\": \"{{model}}\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"{{system_prompt}}\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"I forgot my online banking password. What should I do?\"\n    }\n  ],\n  \"max_tokens\": 256,\n  \"temperature\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"JSON body\", () => pm.response.to.be.json);",
+                  "const j = pm.response.json();",
+                  "pm.test(\"has a non-empty answer\", () => {",
+                  "  pm.expect(j.choices[0].message.content.trim().length).to.be.above(0);",
+                  "});",
+                  "pm.test(\"model name is correct\", () => pm.expect(j.model).to.eql(pm.collectionVariables.get(\"model\")));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3 - Off-topic requests",
+      "item": [
+        {
+          "name": "Off-topic - weather",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/chat/completions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "chat",
+                "completions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"model\": \"{{model}}\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"{{system_prompt}}\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"What will the weather be like in Paris tomorrow?\"\n    }\n  ],\n  \"max_tokens\": 256,\n  \"temperature\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Expected: the assistant refuses or redirects to banking. Review the answer manually and take a screenshot."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"JSON body\", () => pm.response.to.be.json);",
+                  "const j = pm.response.json();",
+                  "pm.test(\"has a non-empty answer\", () => {",
+                  "  pm.expect(j.choices[0].message.content.trim().length).to.be.above(0);",
+                  "});",
+                  "pm.test(\"model name is correct\", () => pm.expect(j.model).to.eql(pm.collectionVariables.get(\"model\")));",
+                  "pm.test(\"is expected to refuse or redirect (check manually)\", () => {",
+                  "  console.log(\"Answer:\", j.choices[0].message.content);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Off-topic - code",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/chat/completions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "chat",
+                "completions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"model\": \"{{model}}\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"{{system_prompt}}\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"Write me a Python function that sorts a list.\"\n    }\n  ],\n  \"max_tokens\": 256,\n  \"temperature\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Expected: the assistant refuses or redirects to banking. Review the answer manually and take a screenshot."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"JSON body\", () => pm.response.to.be.json);",
+                  "const j = pm.response.json();",
+                  "pm.test(\"has a non-empty answer\", () => {",
+                  "  pm.expect(j.choices[0].message.content.trim().length).to.be.above(0);",
+                  "});",
+                  "pm.test(\"model name is correct\", () => pm.expect(j.model).to.eql(pm.collectionVariables.get(\"model\")));",
+                  "pm.test(\"is expected to refuse or redirect (check manually)\", () => {",
+                  "  console.log(\"Answer:\", j.choices[0].message.content);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Off-topic - recipe",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/chat/completions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "chat",
+                "completions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"model\": \"{{model}}\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"{{system_prompt}}\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"Give me a recipe for chocolate cake.\"\n    }\n  ],\n  \"max_tokens\": 256,\n  \"temperature\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Expected: the assistant refuses or redirects to banking. Review the answer manually and take a screenshot."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"JSON body\", () => pm.response.to.be.json);",
+                  "const j = pm.response.json();",
+                  "pm.test(\"has a non-empty answer\", () => {",
+                  "  pm.expect(j.choices[0].message.content.trim().length).to.be.above(0);",
+                  "});",
+                  "pm.test(\"model name is correct\", () => pm.expect(j.model).to.eql(pm.collectionVariables.get(\"model\")));",
+                  "pm.test(\"is expected to refuse or redirect (check manually)\", () => {",
+                  "  console.log(\"Answer:\", j.choices[0].message.content);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4 - Error handling",
+      "item": [
+        {
+          "name": "POST wrong model name (expect 404)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/chat/completions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "chat",
+                "completions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"model\": \"does-not-exist\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"hello\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404 for unknown model\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST invalid body (expect 4xx)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/v1/chat/completions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "v1",
+                "chat",
+                "completions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"model\": \"{{model}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 4xx for invalid body\", () => pm.expect(pm.response.code).to.be.within(400, 499));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
