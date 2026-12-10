@@ -16,6 +16,7 @@ dependencies = [
     "pandas>=3.1.2",
     "peft>=0.22.0",
     "pyyaml>=6.0.4",
+    "qwen-tokenizer>=0.3.0",
     "torch>=2.15.0",
     "transformers>=5.26.0",
     "trl>=1.19.0",
