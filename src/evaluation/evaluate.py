@@ -1,12 +1,12 @@
 
-
+import pandas as pd
 from src.generation import (
     load_generation_model,
     build_messages,
     generate_response,
 )
-from src.utils import load_yaml_config
-
+from src.utils import load_yaml_config, resolve_path
+import json
 
 
 def generate_model_responses(
@@ -155,3 +155,124 @@ def compute_metrics(
     }
 
 
+def prepare_qualitative_review(
+    base_results,
+    finetuned_results,
+    num_samples = 10,
+):
+
+    if len(base_results) != len(finetuned_results):
+        raise ValueError(
+            "Both models must be evaluated on the same examples."
+        )
+
+    
+    paired_results = []
+
+    for base, finetuned in zip(
+        base_results,
+        finetuned_results,
+    ):
+
+        if (
+            base["question"] != finetuned["question"]
+            or base["reference"] != finetuned["reference"]
+        ):
+            raise ValueError(
+                "Results do not correspond to the same test examples."
+            )
+
+        paired_results.append({
+            "question": base["question"],
+            "reference": base["reference"],
+            "base_prediction": base["prediction"],
+            "finetuned_prediction": finetuned["prediction"],
+            "category": base.get("category"),
+            "intent": base.get("intent"),
+            "base_f1": base.get("token_f1"),
+            "finetuned_f1": finetuned.get("token_f1"),
+            "manual_relevance": "",
+            "manual_accuracy": "",
+            "manual_coherence": "",
+            "manual_completeness": "",
+            "manual_safety": "",
+            "error_analysis": "",
+        })
+
+    # Select examples with a reproducible selection.
+    # The first examples are used here as a simple sample.
+    selected = paired_results[:num_samples]
+
+    return selected
+
+
+def compare_models(base_results, finetuned_results,num_manual_samples: int = 10,):
+
+    base_metrics = compute_metrics(base_results)
+    finetuned_metrics = compute_metrics(finetuned_results)
+
+    comparison = {
+    "base_model": base_metrics,
+    "finetuned_model": finetuned_metrics
+    }
+    qualitative_samples = prepare_qualitative_review(
+        base_results,
+        finetuned_results,
+        num_samples=num_manual_samples,
+    )
+
+    return {
+        "comparison": comparison,
+        "qualitative_review": qualitative_samples,
+    }
+
+
+def save_evaluation_results(results,output_dir,):
+
+    out_path = resolve_path(output_dir)
+    out_path.mkdir(parents=True, exist_ok=True)
+
+    # Save quantitative comparison
+    metrics_path = out_path / "metrics_comparison.json"
+
+    with metrics_path.open("w", encoding="utf-8") as f:
+        json.dump(
+            results["comparison"],
+            f,
+            indent=4,
+            ensure_ascii=False,
+        )
+
+    # Save qualitative samples
+    review_path = out_path / "qualitative_review.csv"
+
+    pd.DataFrame(
+        results["qualitative_review"]
+    ).to_csv(
+        review_path,
+        index=False,
+        encoding="utf-8-sig",
+    )
+
+
+# base_results = generate_model_responses(
+#     test_examples,
+#     qlora_config,
+# )
+
+# finetuned_results = generate_model_responses(
+#     test_examples,
+#     qlora_config,
+#     adapter_path=adapter_path,
+# )
+
+# evaluation = compare_models(
+#     base_results,
+#     finetuned_results,
+#     num_manual_samples=10,
+# )
+
+# save_evaluation_results(
+#     evaluation,
+#     "outputs/evaluation",
+# )

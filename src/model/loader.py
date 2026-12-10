@@ -1,8 +1,36 @@
-from transformers import AutoTokenizer
+from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig, PreTrainedTokenizerBase
 import sys
 from pathlib import Path
-
+import torch
 sys.path.append(str(Path(__file__).resolve().parents[2]))
+
+def _build_bnb_config(config):
+
+      quant_cfg = config["quantization"]
+      compute_dtype = getattr(torch, quant_cfg.get("bnb_4bit_compute_dtype", "bfloat16"))
+      return BitsAndBytesConfig(
+            load_in_4bit=quant_cfg.get("load_in_4bit", True),
+            bnb_4bit_quant_type=quant_cfg.get("bnb_4bit_quant_type", "nf4"),
+            bnb_4bit_compute_dtype=compute_dtype,
+            bnb_4bit_use_double_quant=quant_cfg.get("bnb_4bit_use_double_quant", True),
+      )
+
+def load_model_4bit(config):
+
+      model_cfg = config['model']
+
+      bnb_config = _build_bnb_config(config)
+
+      model = AutoModelForCausalLM.from_pretrained(
+            model_cfg['base_model_name'],
+            quantization_config=bnb_config,
+            device_map='auto',
+            trust_remote_code=model_cfg.get('trust_remote_code', True),
+      )
+
+      model.config.use_cache = False
+      
+      return model
 
 
 def load_tokenizer(configs_qween):
@@ -16,5 +44,7 @@ def load_tokenizer(configs_qween):
             tokenizer.pad_token = tokenizer.eos_token
 
       tokenizer.padding_side = 'right'
+
+      tokenizer.truncation_side = 'right'
 
       return tokenizer
