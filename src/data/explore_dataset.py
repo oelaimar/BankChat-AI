@@ -30,11 +30,11 @@ def category_intent_distribution(ds, columns):
 
 
 
-def create_message(instruction, response):
+def create_message(instruction, response, config):
       return [
             {
                   "role" : "system",
-                  "content" : "You are a helpful banking customer support assistant."
+                  "content" : config['system_prompt'].strip()
             },
             {
                   "role" : "user" ,
