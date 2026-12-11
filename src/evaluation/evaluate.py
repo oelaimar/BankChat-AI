@@ -1,5 +1,6 @@
 
 import pandas as pd
+from tqdm.auto import tqdm
 from src.generation import (
     load_generation_model,
     build_messages,
@@ -30,7 +31,8 @@ def generate_model_responses(
 
     results = []
 
-    for example in test_examples:
+    label = "fine-tuned" if adapter_path else "base"
+    for example in tqdm(test_examples, desc=f"Generating ({label})"):
 
         # Get the user question and reference answer
         messages = example["messages"]

@@ -80,9 +80,9 @@ def build_messages(message: str, history) -> list[dict]:
 
 def validate_input(message: str) -> str | None:
     text = (message or "").strip()
-    if len(text) < MAX_INPUT_CHARS:
+    if len(text) < MIN_INPUT_CHARS:
         return "Please type a question first."
-    if len(text) > MIN_INPUT_CHARS:
+    if len(text) > MAX_INPUT_CHARS:
         return (
             f"Your message is too long ({len(text)} characters). "
             f"Please keep it under {MAX_INPUT_CHARS} characters."

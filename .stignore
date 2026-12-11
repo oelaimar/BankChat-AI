@@ -11,8 +11,6 @@ dist
 .venv
 .venv-vllm
 venv
-env
-ENV
 
 // Jupyter
 .ipynb_checkpoints
@@ -22,14 +20,7 @@ ENV
 .env.*
 
 // Model outputs / checkpoints / caches
-outputs/checkpoints
-outputs/adapters
-outputs/logs
 .cache
-*.bin
-*.safetensors
-*.pt
-*.pth
 
 // OS / editor
 .DS_Store

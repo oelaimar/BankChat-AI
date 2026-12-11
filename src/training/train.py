@@ -62,15 +62,13 @@ def _main():
 
     training_cfg = dict(qlora_config["training"])
     if args.quick_run:
-        quick_cfg = training_cfg.pop("quick_run")
+        quick_cfg = qlora_config["quick_run"]
         training_cfg.update(quick_cfg)
         max_samples = quick_cfg.get("max_samples")
         if max_samples:
             train_ds = train_ds.select(range(min(max_samples, len(train_ds))))
             val_ds = val_ds.select(range(min(max_samples // 5 or 1, len(val_ds))))
         print(f"[quick-run] train={len(train_ds)} val={len(val_ds)}")
-    else:
-        training_cfg.pop("quick_run", None)
 
     tokenizer = load_tokenizer(qlora_config)
     base_model = load_model_4bit(qlora_config)
@@ -85,7 +83,6 @@ def _main():
         gradient_accumulation_steps=training_cfg["gradient_accumulation_steps"],
         learning_rate=training_cfg["learning_rate"],
         lr_scheduler_type=training_cfg["lr_scheduler_type"],
-        warmup_ratio=training_cfg["warmup_ratio"],
         weight_decay=training_cfg.get("weight_decay", 0.0),
         optim=training_cfg["optim"],
         max_grad_norm=training_cfg.get("max_grad_norm", 0.3),
@@ -100,7 +97,6 @@ def _main():
         report_to=training_cfg.get("report_to", "none"),
         max_length=qlora_config["model"]["max_seq_length"],
         packing=training_cfg.get("packing", False),
-        logging_dir=str(resolve_path(training_cfg["logging_dir"])),
     )
 
     trainer = SFTTrainer(
