@@ -67,6 +67,7 @@ generation:
   repetition_penalty: 1.1
   min_input_chars: 1
   max_input_chars: 2000
+  batch_size: 8
 
 merge:
   merged_model_dir: "outputs/merged_model"

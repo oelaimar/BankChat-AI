@@ -16,6 +16,9 @@ def load_generation_model(
 ) -> tuple[PreTrainedModel, PreTrainedTokenizerBase]:
 
     tokenizer = load_tokenizer(config)
+    # Left padding is required so batched generation continues from the
+    # real end of each prompt instead of from trailing pad tokens.
+    tokenizer.padding_side = "left"
     model = load_model_4bit(config)
 
     if adapter_path is not None:
@@ -93,3 +96,53 @@ def generate_response(
 
     # 7. Return the cleaned response
     return response.strip()
+
+
+def generate_responses_batch(
+    model: PreTrainedModel,
+    tokenizer: PreTrainedTokenizerBase,
+    batch_messages: list[list],
+    config: dict,
+) -> list[str]:
+
+    gen_cfg = config["generation"]
+
+    prompt_texts = [
+        tokenizer.apply_chat_template(
+            messages,
+            tokenize=False,
+            add_generation_prompt=True,
+        )
+        for messages in batch_messages
+    ]
+
+    inputs = tokenizer(
+        prompt_texts,
+        return_tensors="pt",
+        padding=True,
+    ).to(model.device)
+
+    with torch.no_grad():
+        output_ids = model.generate(
+            **inputs,
+            max_new_tokens=gen_cfg.get("max_new_tokens", 256),
+            do_sample=gen_cfg.get("do_sample", False),
+            temperature=gen_cfg.get("temperature", 1.0),
+            top_p=gen_cfg.get("top_p", 1.0),
+            repetition_penalty=gen_cfg.get(
+                "repetition_penalty", 1.1
+            ),
+            pad_token_id=tokenizer.pad_token_id,
+        )
+
+    # With left padding, every prompt in the batch ends at the same
+    # column, so the newly generated tokens start right after it.
+    input_len = inputs["input_ids"].shape[1]
+
+    return [
+        tokenizer.decode(
+            ids[input_len:],
+            skip_special_tokens=True,
+        ).strip()
+        for ids in output_ids
+    ]

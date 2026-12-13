@@ -4,7 +4,7 @@ from tqdm.auto import tqdm
 from src.generation import (
     load_generation_model,
     build_messages,
-    generate_response,
+    generate_responses_batch,
 )
 from src.utils import load_yaml_config, resolve_path
 import json
@@ -14,8 +14,9 @@ def generate_model_responses(
     test_examples: list,
     qlora_config: dict,
     adapter_path: str | None = None,
+    batch_size: int | None = None,
 ) -> list :
-    
+
 
     # Load the dataset configuration to get the shared system prompt
     dataset_config = load_yaml_config(
@@ -23,54 +24,74 @@ def generate_model_responses(
     )
     system_prompt = dataset_config["system_prompt"].strip()
 
-    
+
     model, tokenizer = load_generation_model(
         qlora_config,
         adapter_path=adapter_path,
     )
 
+    batch_size = batch_size or qlora_config["generation"].get(
+        "batch_size", 8
+    )
+
     results = []
 
     label = "fine-tuned" if adapter_path else "base"
-    for example in tqdm(test_examples, desc=f"Generating ({label})"):
+    progress = tqdm(
+        total=len(test_examples),
+        desc=f"Generating ({label})",
+    )
 
-        # Get the user question and reference answer
-        messages = example["messages"]
+    for start in range(0, len(test_examples), batch_size):
+        batch = test_examples[start:start + batch_size]
 
-        user_input = next(
-            message["content"]
-            for message in messages
-            if message["role"] == "user"
-        )
+        user_inputs = [
+            next(
+                message["content"]
+                for message in example["messages"]
+                if message["role"] == "user"
+            )
+            for example in batch
+        ]
 
-        reference = next(
-            message["content"]
-            for message in messages
-            if message["role"] == "assistant"
-        )
+        references = [
+            next(
+                message["content"]
+                for message in example["messages"]
+                if message["role"] == "assistant"
+            )
+            for example in batch
+        ]
 
         # Build the input messages without exposing the reference answer
-        prompt_messages = build_messages(
-            system_prompt,
-            user_input,
-        )
+        batch_messages = [
+            build_messages(system_prompt, user_input)
+            for user_input in user_inputs
+        ]
 
-        # Generate the model's prediction
-        prediction = generate_response(
+        # Generate the model's predictions for the whole batch at once
+        predictions = generate_responses_batch(
             model,
             tokenizer,
-            prompt_messages,
+            batch_messages,
             qlora_config,
         )
 
-        # Save the prediction and its reference for evaluation
-        results.append({
-            "question": user_input,
-            "reference": reference,
-            "prediction": prediction,
-            "category": example.get("category"),
-            "intent": example.get("intent"),
-        })
+        # Save the predictions and their references for evaluation
+        for example, user_input, reference, prediction in zip(
+            batch, user_inputs, references, predictions
+        ):
+            results.append({
+                "question": user_input,
+                "reference": reference,
+                "prediction": prediction,
+                "category": example.get("category"),
+                "intent": example.get("intent"),
+            })
+
+        progress.update(len(batch))
+
+    progress.close()
 
     return results
 
